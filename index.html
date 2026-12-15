@@ -1,0 +1,441 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#c8102e"><title>Vokabeltrainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, for a 12-year-old learner: friendly, clear, no clutter
+   IDEA a real Karteikarte from a Leitner box: yellow ruled card, red margin line, correction-pen red, tick green
+   PICTURE the card itself, large; under it the five Fächer of the box with their counts
+   COLOUR white ground, British red band #c8102e, card yellow #fff1a8, ink #1b1b1b, green #138a4b
+   TYPE Baloo 2 for headings and the card word, Atkinson Hyperlegible for text and inputs
+   LAYOUT red band with title and today's numbers; tabs; card full width up to 620px; Fächer row beneath. Phone: same order, one column */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#1b1b1b,#f2efe6);--mute:light-dark(#5d5d5d,#a9a59a);--red:light-dark(#c8102e,#e0384f);--band:light-dark(#c8102e,#7e0c20);--card:light-dark(#fff1a8,#3a3418);--rule:light-dark(#9cc0e8,#4d5f78);--green:light-dark(#138a4b,#3cc47c);--line:light-dark(#e3e0d6,#33312c);--panel:light-dark(#f7f5ef,#1d1c1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip;margin:0}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:640px;margin:0 auto}
+header{background:var(--band);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:16px}
+header .wrap{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:800 clamp(30px,7vw,42px)/1.05 "Baloo 2",sans-serif;letter-spacing:-.02em;margin:0}
+.today{display:flex;gap:16px}
+.today div{text-align:right;line-height:1.1}
+.today b{display:block;font:800 28px/1 "Baloo 2",sans-serif}
+.today span{font-size:13px;opacity:.9}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-top:6px}
+nav button{flex:1;font:700 15px "Atkinson Hyperlegible",sans-serif;background:none;border:0;color:var(--mute);padding:12px 4px;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+main{padding-block:18px 40px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+select,input,textarea{font:16px "Atkinson Hyperlegible",sans-serif;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+.btn{font:700 17px "Atkinson Hyperlegible",sans-serif;border:0;border-radius:12px;padding:12px 20px;min-height:48px;cursor:pointer;background:var(--ink);color:var(--bg)}
+.btn.red{background:var(--red);color:#fff}.btn.green{background:var(--green);color:#fff}
+.btn.ghost{background:none;color:var(--ink);border:2px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn:focus-visible,nav button:focus-visible{outline:3px solid var(--rule);outline-offset:2px}
+.card{position:relative;margin-top:14px;background:var(--card);border-radius:6px;box-shadow:0 2px 0 rgba(0,0,0,.12);padding:22px 20px 22px 44px;background-image:repeating-linear-gradient(to bottom,transparent 0 35px,var(--rule) 35px 36px);background-position:0 58px;min-height:300px;display:flex;flex-direction:column}
+.card::before{content:"";position:absolute;left:30px;top:0;bottom:0;width:2px;background:var(--red);opacity:.7}
+.card .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);gap:8px}
+.card .q{font:800 clamp(30px,8vw,44px)/1.1 "Baloo 2",sans-serif;letter-spacing:-.01em;margin:18px 0 6px;overflow-wrap:anywhere}
+.card .hint{font-size:14px;color:var(--mute);margin-bottom:14px}
+.card form{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
+.card input{flex:1 1 200px;font-size:20px;background:color-mix(in srgb,var(--bg) 85%,transparent);border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.gone{position:absolute;opacity:0;pointer-events:none;height:1px;overflow:hidden}
+.fb{margin-top:14px;border-radius:10px;padding:12px 14px;font-weight:700}
+.fb.ok{background:color-mix(in srgb,var(--green) 18%,var(--bg));color:var(--green)}
+.fb.no{background:color-mix(in srgb,var(--red) 14%,var(--bg));color:var(--red)}
+.fb .ans{display:block;font:800 26px/1.2 "Baloo 2",sans-serif;color:var(--ink);overflow-wrap:anywhere}
+.fb s{font-weight:400;color:var(--mute)}
+.fb .linkbtn{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;font-weight:400;font-size:15px;padding:6px 0;cursor:pointer}
+.done{text-align:center;padding:40px 10px}
+.done b{display:block;font:800 30px "Baloo 2",sans-serif}
+.box{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:22px}
+.fach{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:8px 4px 6px;text-align:center;position:relative;overflow:hidden}
+.fach .fill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--c) 30%,transparent)}
+.fach b{position:relative;display:block;font:800 24px/1 "Baloo 2",sans-serif;color:var(--c)}
+.fach span{position:relative;font-size:13px;color:var(--mute);line-height:1.2;display:block}
+.npd{margin-top:18px;font-weight:700}
+.npd select{font-weight:400}
+.boxcap{font-size:14px;color:var(--mute);margin-top:6px}
+.pick{margin-top:2px;background:var(--panel);border-radius:12px;padding:10px 14px}
+.pick summary{cursor:pointer;min-height:28px;line-height:1.4}
+.pick summary b{overflow-wrap:anywhere}
+.ugrp{padding:10px 0;border-top:1px solid var(--line)}
+.ugrp:first-child{margin-top:8px}
+.uchk,.pchk{display:inline-flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+.parts{display:flex;flex-wrap:wrap;gap:2px 18px;padding-left:28px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red);padding:0;margin:0;flex:none}
+.selall{font-size:14px;margin-left:6px}
+.movebar{position:sticky;bottom:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--bg);border-top:2px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));margin-top:10px}
+.movebar input{width:6.5em}
+.linkbtn{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;font-size:15px;padding:6px 0;cursor:pointer}
+.sh{font:800 20px "Baloo 2",sans-serif;margin:26px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:8px}
+.kpi{background:var(--panel);border-radius:12px;padding:12px}
+.kpi b{display:block;font:800 30px/1.05 "Baloo 2",sans-serif;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mute)}
+.days{display:grid;grid-template-columns:repeat(30,minmax(9px,1fr));gap:3px;align-items:end;height:150px;min-width:330px;padding-top:6px}
+.day{display:flex;flex-direction:column;justify-content:flex-end;height:100%;cursor:pointer;border:0;padding:0;background:none;border-radius:3px}
+.day i{display:block;width:100%}
+.day .g{background:var(--green)}.day .r{background:var(--red)}
+.day .z{height:2px;background:var(--line)}
+.day.sel{outline:2px solid var(--ink);outline-offset:1px}
+.dlab{display:grid;grid-template-columns:repeat(30,minmax(9px,1fr));gap:3px;font-size:12px;color:var(--mute);min-width:330px;margin-top:4px}
+.dlab span{white-space:nowrap;overflow:visible}
+.dlab span:last-child{direction:rtl}
+.wl{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.wl span{font-size:14px;border-radius:99px;padding:3px 10px;background:color-mix(in srgb,var(--c) 18%,var(--bg))}
+.hard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.hard .n{white-space:nowrap;font-size:14px;color:var(--red);font-weight:700}
+.gbar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--line);margin:4px 0 2px}
+.gbar i{display:block}
+.grow{padding:8px 0}
+.grow .row{justify-content:space-between}
+@media(max-width:480px){.hard{grid-template-columns:minmax(0,1fr) auto}.hard .de{grid-column:1;grid-row:2;color:var(--mute);font-size:15px}}
+h2{font:800 26px/1.1 "Baloo 2",sans-serif;margin:8px 0 10px}
+.panel{background:var(--panel);border-radius:12px;padding:16px;margin-top:14px}
+textarea{width:100%;min-height:200px;line-height:1.5}
+.small{font-size:14px;color:var(--mute)}
+.list{margin-top:10px}
+.list h3{font:800 20px "Baloo 2",sans-serif;margin:18px 0 4px}
+.item{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.item .en{font-weight:700;overflow-wrap:anywhere}.item .de{overflow-wrap:anywhere}
+.tag{font-size:12px;white-space:nowrap;border-radius:99px;padding:2px 8px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--ink)}
+.del{background:none;border:0;color:var(--mute);font-size:14px;cursor:pointer;padding:8px;min-width:44px}
+.del.arm{color:var(--red);font-weight:700}
+.status{font-size:13px;color:var(--mute);margin-top:24px}
+@media(max-width:480px){.item{grid-template-columns:auto minmax(0,1fr) auto auto}.item .de{grid-column:2;grid-row:2;color:var(--mute);font-size:15px}.card{padding-left:38px}.card::before{left:24px}}
+</style>
+</head><body>
+
+<header class="pad"><div class="wrap">
+  <h1>Vokabeln</h1>
+  <div class="today"><div><b id="tDue">0</b><span>heute fällig</span></div><div><b id="tNew">0</b><span>neue Wörter</span></div></div>
+</div></header>
+
+<div class="pad"><div class="wrap">
+<nav role="tablist">
+  <button role="tab" id="tab-learn" aria-selected="true">Lernen</button>
+  <button role="tab" id="tab-list" aria-selected="false">Wörter</button>
+  <button role="tab" id="tab-stats" aria-selected="false">Statistik</button>
+  <button role="tab" id="tab-add" aria-selected="false">Eintippen</button>
+</nav>
+
+<main>
+<section id="v-learn">
+  <details class="pick" id="pick"><summary><span class="small">Abfragen aus:</span> <b id="pickSum">Alle Wörter</b></summary><div id="pickBody"></div></details>
+  <div id="stage"></div>
+  <div class="box" id="box"></div>
+  <div class="row npd"><label for="npd">Neue Wörter pro Tag</label><select id="npd"></select></div>
+  <div class="boxcap">Jedes richtige Wort rutscht ein Fach weiter und kommt seltener dran. Falsche Wörter fallen zurück nach vorn.</div>
+</section>
+
+<section id="v-add" hidden>
+  <h2>Wörter hinzufügen</h2>
+  <div class="row"><label for="newUnit" class="small">Unit</label><input id="newUnit" value="Unit 2" style="width:7em"><label for="newPart" class="small">Part</label><input id="newPart" placeholder="A" style="width:4.5em" maxlength="12"></div>
+  <div class="panel">
+    <b>Liste eintippen oder einfügen</b>
+    <p class="small" style="margin:4px 0 10px">Eine Zeile pro Wort: <b>englisch = deutsch</b>. Mehrere richtige Antworten mit Komma trennen. Alles in Klammern ist freiwillig und darf mitgeschrieben werden, z. B. <b>(to) go (went, gone) = gehen</b>.</p>
+    <textarea id="paste" placeholder="neighbour = Nachbar/in&#10;(to) borrow = (sich) ausleihen&#10;journey = Reise, Fahrt"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn green" id="save">Speichern</button><span id="saveMsg" class="small"></span></div>
+  </div>
+</section>
+
+<section id="v-list" hidden>
+  <h2>Wörter</h2>
+  <div class="panel" id="backup" style="margin-bottom:16px"><b>Vokabeln und Sicherung</b>
+  <p class="small" style="margin:4px 0 10px">Mit „Datei laden“ kommen neue Vokabeln dazu. Was schon gelernt ist, bleibt erhalten. „Sicherung herunterladen“ speichert alle Wörter, den Lernstand und die Statistik als Datei.</p>
+  <div class="row"><label class="btn red" for="bkFile" style="display:inline-flex;align-items:center">Datei laden</label><input type="file" id="bkFile" accept=".json,application/json" hidden><button class="btn ghost" id="bkDown">Sicherung herunterladen</button></div>
+  <div id="bkMsg" class="small" style="margin-top:8px"></div></div>
+  <p class="small" style="margin:0 0 10px">Wörter anhaken und unten einer Unit und einem Part zuordnen.</p>
+  <input id="search" placeholder="Suchen" style="width:100%">
+  <div class="list" id="list"></div>
+  <div class="movebar" id="moveBar" hidden><b id="selN"></b><input id="mvUnit" placeholder="Unit 2" aria-label="Unit"><input id="mvPart" placeholder="Part" aria-label="Part" maxlength="12"><button class="btn green" id="mvGo">Zuordnen</button><button class="linkbtn" id="selNone">Abwählen</button></div>
+</section>
+<section id="v-stats" hidden>
+  <h2>Statistik</h2>
+  <div class="kpis" id="kpis"></div>
+  <h3 class="sh">Die letzten 30 Tage</h3>
+  <div class="scroll"><div class="days" id="days"></div></div>
+  <div class="small">Grün: beim ersten Versuch richtig. Rot: falsch. Auf einen Tag tippen zeigt die Wörter von diesem Tag.</div>
+  <div class="panel" id="dayDetail"></div>
+  <h3 class="sh">Schwierige Wörter</h3>
+  <div id="hard"></div>
+  <h3 class="sh">Stand pro Unit und Part</h3>
+  <div id="groupsStat"></div>
+</section>
+<div class="status" id="status"></div>
+</main>
+</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MIN=60e3, STEPS=[MIN,10*MIN];
+let NEW_PER_DAY=30;try{const v=parseInt(localStorage.getItem('vok-npd'),10);if(v>0)NEW_PER_DAY=v}catch(e){}
+const FACH=[{n:'Neu',c:'#8a8a8a'},{n:'Üben',c:'#d62828'},{n:'1–6 Tage',c:'#e08a00'},{n:'1–3 Wo.',c:'#2a7fd4'},{n:'Sitzt',c:'#138a4b'}];
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let cards=new Map(lsGet('vok-cards',[]).map(c=>[c.id,c]));
+let day=lsGet('vok-day',{key:'',n:0});
+let col=null, cur=null, phase='ask', result=null, lastId=null, off=new Set(lsGet('vok-off',[])), sel=new Set();
+const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const endOfToday=()=>{const d=new Date();d.setHours(23,59,59,999);return d.getTime()};
+const dueIn=days=>{const d=new Date();d.setHours(4,0,0,0);d.setDate(d.getDate()+days);return d.getTime()};
+const newLeft=()=>{if(day.key!==todayKey())day={key:todayKey(),n:0};return Math.max(0,NEW_PER_DAY-day.n)};
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
+function fachOf(c){if(c.state==='new')return 0;if(c.state==='learn')return 1;if(c.ivl<7)return 2;if(c.ivl<21)return 3;return 4}
+function persist(){lsSet('vok-cards',[...cards.values()])}
+function setStatus(t){$('#status').textContent=t}
+function store(c){cards.set(c.id,c);persist()}
+function drop(id){cards.delete(id);persist()}
+let LOG=lsGet('vok-log',[]);
+function logAnswer(id,r){LOG.push([Math.floor(Date.now()/1000),id,r]);lsSet('vok-log',LOG)}
+
+/* checking the typed answer */
+function norm(s){return String(s).toLowerCase().replace(/[’‘`´]/g,"'").replace(/[.!?"¡¿,;()\[\]…]/g,' ').replace(/-/g,' ').replace(/\s+/g,' ').trim()}
+function splitTop(s){const out=[];let d=0,cur='';for(const ch of s){if(ch==='('||ch==='[')d++;else if((ch===')'||ch===']')&&d>0)d--;if(d===0&&/[,;]/.test(ch)){out.push(cur);cur=''}else cur+=ch}out.push(cur);return out.map(x=>x.trim()).filter(Boolean)}
+const SYN={sb:['sb','somebody','someone'],sth:['sth','something'],"sb's":["sb's","somebody's","someone's"],"sth's":["sth's","something's"]};
+const FILLER=new Set(['someone',"someone's","somebody's","something's",'sb','sth','somebody','something',"sb's","sth's",'sbs','sths']);
+/* one expected answer -> slots {w:[allowed words], opt}; words in brackets and sb/sth are optional, a/b means either */
+function slots(str){
+  const out=[];let d=0,buf='';
+  const flush=()=>{
+    for(const raw of buf.split(/\s+/)){
+      const t=raw.toLowerCase().replace(/[’‘`´]/g,"'").replace(/[.!?"¡¿…,;]/g,'');if(!t)continue;
+      if(t.includes('-')&&!t.includes('/')){t.split('-').filter(Boolean).forEach(w=>out.push({w:[w],opt:d>0}));continue}
+      const alts=t.split('/').map(x=>x.replace(/-/g,'')).filter(Boolean).flatMap(x=>SYN[x]||[x]);if(!alts.length)continue;
+      out.push({w:alts,opt:d>0||alts.every(x=>FILLER.has(x))});
+    }
+    buf=''};
+  for(const ch of str){if(ch==='('||ch==='['){flush();d++}else if(ch===')'||ch===']'){flush();d=Math.max(0,d-1)}else buf+=ch}
+  flush();return out;
+}
+function expectations(exp){
+  const parts=splitTop(exp);if(!parts.length)return[];
+  if(/^\s*\(\s*to\s*\)/i.test(exp)&&parts.length>1){
+    const extra=parts.slice(1).filter(x=>!/\s/.test(x)), others=parts.slice(1).filter(x=>/\s/.test(x));
+    return [[...slots(parts[0]),...extra.map(x=>({w:[norm(x)],opt:true}))],...others.map(slots)];
+  }
+  return parts.length>1?[...parts.map(slots),slots(exp)]:[slots(exp)];
+}
+function fits(words,sl){
+  const memo=new Map();
+  const go=(i,j)=>{const k=i*1000+j;if(memo.has(k))return memo.get(k);let r;
+    if(j===sl.length)r=i===words.length;
+    else{const s=sl[j],hit=i<words.length&&s.w.includes(words[i]);r=(hit&&go(i+1,j+1))||(s.opt&&go(i,j+1))}
+    memo.set(k,r);return r};
+  return go(0,0);
+}
+function lev(a,b){const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const q=[i];for(let j=1;j<=n;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[n]}
+function check(input,c){
+  const v=norm(input);if(!v)return 'wrong';
+  const words=v.split(' '), exps=expectations(c.en);
+  if(exps.some(sl=>sl.length&&fits(words,sl)))return 'ok';
+  if(norm(c.en)===v)return 'ok';
+  const forms=exps.flatMap(sl=>[sl.filter(s=>!s.opt).map(s=>s.w[0]).join(' '),sl.map(s=>s.w[0]).join(' ')]).filter(Boolean);
+  const flat=x=>x.replace(/ /g,'');
+  if(forms.some(x=>flat(x)===flat(v)))return 'ok';
+  const best=Math.min(99,...forms.map(x=>Math.min(lev(v,x),lev(flat(v),flat(x)))));
+  return best<=(v.length>5?2:1)?'close':'wrong';
+}
+
+/* spaced repetition */
+function grade(c,ok){
+  c={...c};const now=Date.now();
+  if(c.state==='new'){newLeft();day.n++;lsSet('vok-day',day);
+    if(ok){c.state='review';c.ivl=3;c.due=dueIn(3);c.reps=1;return c}
+    c.state='learn';c.step=0}
+  if(ok){
+    c.reps=(c.reps||0)+1;
+    if(c.state==='learn'){c.step++;if(c.step>=STEPS.length){c.state='review';c.ivl=1;c.due=dueIn(1)}else c.due=now+STEPS[c.step]}
+    else{c.ivl=Math.max(c.ivl+1,Math.round(c.ivl*c.ease));c.due=dueIn(c.ivl)}
+  }else{
+    if(c.state==='review'){c.lapses=(c.lapses||0)+1;c.ease=Math.max(1.3,c.ease-.2)}
+    c.state='learn';c.step=0;c.ivl=0;c.due=now+STEPS[0];
+  }
+  return c;
+}
+const gkey=c=>(c.unit||'Ohne Unit')+'|'+(c.part||'');
+const inUnit=c=>!off.has(gkey(c));
+const byNum=(a,b)=>a.localeCompare(b,'de',{numeric:true});
+const cleanPart=p=>String(p||'').replace(/^\s*part\s*/i,'').trim().toUpperCase();
+const where=c=>(c.unit||'Ohne Unit')+(c.part?' · Part '+c.part:'');
+function pick(){
+  const now=Date.now(), all=[...cards.values()].filter(inUnit);
+  const tryPick=list=>{
+    const byDue=(a,b)=>a.due-b.due;
+    const sets=[list.filter(c=>c.state==='learn'&&c.due<=now).sort(byDue),list.filter(c=>c.state==='review'&&c.due<=now).sort(byDue),
+      newLeft()>0?list.filter(c=>c.state==='new').sort((a,b)=>a.created-b.created):[],list.filter(c=>c.state==='learn'&&c.due<=now+20*MIN).sort(byDue)];
+    for(const s of sets)if(s.length)return s[0];return null};
+  return tryPick(all.filter(c=>c.id!==lastId))||tryPick(all);
+}
+
+/* rendering */
+function stats(){
+  const all=[...cards.values()].filter(inUnit), e=endOfToday();
+  const due=all.filter(c=>c.state!=='new'&&c.due<=e).length;
+  const nw=Math.min(newLeft(),all.filter(c=>c.state==='new').length);
+  $('#tDue').textContent=due;$('#tNew').textContent=nw;
+  const counts=[0,0,0,0,0];all.forEach(c=>counts[fachOf(c)]++);const max=Math.max(1,...counts);
+  $('#box').innerHTML=FACH.map((f,i)=>`<div class="fach" style="--c:${f.c}"><div class="fill" style="height:${Math.round(counts[i]/max*100)}%"></div><b>${counts[i]}</b><span>${f.n}</span></div>`).join('');
+}
+function groups(){const g={};cards.forEach(c=>{const u=c.unit||'Ohne Unit',p=c.part||'';(g[u]??={})[p]=(g[u][p]||0)+1});return g}
+function units(){
+  const g=groups(), us=Object.keys(g).sort(byNum), ord=(a,b)=>a===''?1:b===''?-1:byNum(a,b);
+  $('#pickBody').innerHTML=us.map(u=>{const ps=Object.keys(g[u]).sort(ord), on=ps.filter(p=>!off.has(u+'|'+p));
+    return `<div class="ugrp"><label class="uchk"><input type="checkbox" data-u="${esc(u)}"${on.length===ps.length?' checked':''}${on.length&&on.length<ps.length?' data-mixed="1"':''}><b>${esc(u)}</b></label><div class="parts">${ps.map(p=>`<label class="pchk"><input type="checkbox" data-k="${esc(u+'|'+p)}"${off.has(u+'|'+p)?'':' checked'}>${p?'Part '+esc(p):'ohne Part'} <span class="small">${g[u][p]}</span></label>`).join('')}</div></div>`}).join('')||'<p class="small">Noch keine Wörter.</p>';
+  document.querySelectorAll('#pickBody input[data-mixed]').forEach(i=>i.indeterminate=true);
+  const parts=[];let all=true;us.forEach(u=>{const ps=Object.keys(g[u]).sort(ord), on=ps.filter(p=>!off.has(u+'|'+p));if(on.length<ps.length)all=false;if(!on.length)return;
+    parts.push(on.length===ps.length?u:u+': '+on.map(p=>p||'ohne Part').join(', '))});
+  $('#pickSum').textContent=all?'Alle Wörter':parts.length?parts.join(' · '):'Nichts ausgewählt';
+}
+$('#pickBody').onchange=e=>{const i=e.target;
+  if(i.dataset.u){const u=i.dataset.u;Object.keys(groups()[u]||{}).forEach(p=>i.checked?off.delete(u+'|'+p):off.add(u+'|'+p))}
+  else if(i.dataset.k){i.checked?off.delete(i.dataset.k):off.add(i.dataset.k)}
+  lsSet('vok-off',[...off]);phase='ask';refresh();renderStage()};
+function renderStage(){
+  const st=$('#stage');
+  if(!cards.size){st.innerHTML=`<div class="card"><div class="q">Noch keine Wörter</div><div class="hint">Lade die Vokabel-Datei, die du bekommen hast. Danach geht es los.</div><div style="margin-top:auto" class="row"><label class="btn red" for="bkFile" style="display:inline-flex;align-items:center">Vokabel-Datei laden</label></div><div id="bkMsg2" class="small" style="margin-top:8px"></div></div>`;return}
+  if(phase==='ask'){cur=pick();result=null}
+  if(![...cards.values()].some(inUnit)){st.innerHTML='<div class="card done"><div style="margin:auto"><b>Nichts ausgewählt</b><p>Oben bei „Abfragen aus“ mindestens eine Unit oder einen Part anhaken.</p></div></div>';return}
+  if(!cur){const next=[...cards.values()].filter(inUnit).filter(c=>c.state!=='new').sort((a,b)=>a.due-b.due)[0];
+    st.innerHTML=`<div class="card done"><div style="margin:auto"><b>Geschafft für heute!</b><p>${next?'Nächste Wiederholung: '+esc(new Date(next.due).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})):'Alle Wörter sind gelernt.'}</p>${newLeft()===0?'<p class="small">Die ${NEW_PER_DAY} neuen Wörter für heute sind durch. Morgen kommen die nächsten.</p>':''}</div></div>`;return}
+  const k=skeleton(st), f=FACH[fachOf(cur)];
+  k.unit.textContent=where(cur);k.tag.textContent=f.n;k.tag.style.setProperty('--c',f.c);k.q.textContent=cur.de;
+  k.form.classList.toggle('gone',phase==='okflash');
+  if(phase==='ask'){k.inp.value='';k.inp.placeholder='Englisch …';k.go.textContent='Prüfen';k.go.className='btn red';k.hint.textContent='Auf Englisch schreiben';k.fb.innerHTML=''}
+  else if(phase==='okflash'){k.hint.textContent='';k.fb.innerHTML=`<div class="fb ok">Richtig!<span class="ans">${esc(cur.en)}</span></div>`}
+  else{k.inp.value='';k.inp.placeholder='abschreiben …';k.go.textContent='Weiter';k.go.className='btn green';k.hint.textContent='Schreib das Wort einmal richtig ab.';
+    k.fb.innerHTML=`<div class="fb no">${result==='close'?'Fast! Kleiner Fehler.':'Leider falsch.'} Richtig ist:<span class="ans">${esc(cur.en)}</span>${cur.typed?`Du hast geschrieben: <s>${esc(cur.typed)}</s><br>`:''}<span id="copyMsg"></span><button type="button" class="linkbtn" id="override">Ich hatte recht</button></div>`;
+    $('#override').onclick=()=>finish(true)}
+  k.inp.focus({preventScroll:true});
+}
+let skel=null;
+function skeleton(st){
+  if(skel&&st.contains(skel.card))return skel;
+  st.innerHTML=`<div class="card" id="qcard"><div class="meta"><span id="cUnit"></span><span class="tag" id="cTag"></span></div><div class="q" id="cQ"></div><div class="hint" id="cHint"></div>
+    <form id="ansForm" autocomplete="off"><input id="ans" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="btn red" id="go">Prüfen</button></form><div id="cFb"></div></div>`;
+  skel={card:$('#qcard'),unit:$('#cUnit'),tag:$('#cTag'),q:$('#cQ'),hint:$('#cHint'),form:$('#ansForm'),inp:$('#ans'),go:$('#go'),fb:$('#cFb')};
+  skel.form.onsubmit=e=>{e.preventDefault();const v=skel.inp.value;
+    if(phase==='ask'){if(!v.trim())return;result=check(v,cur);cur={...cur,typed:v};
+      if(result==='ok'){phase='okflash';renderStage();setTimeout(()=>{if(phase==='okflash')finish(true)},1000)}
+      else{phase='shown';renderStage()}return}
+    if(phase==='shown'){if(check(v,cur)==='ok')finish(false);
+      else{const m=$('#copyMsg');if(m)m.innerHTML='Noch nicht ganz gleich, schau genau hin. <button type="button" class="linkbtn" id="skip">Trotzdem weiter</button><br>';const s=$('#skip');if(s)s.onclick=()=>finish(false)}}};
+  return skel;
+}
+function finish(ok){const c={...cur};delete c.typed;logAnswer(c.id,result==='ok'?1:ok?2:0);store(grade(c,ok));lastId=c.id;phase='ask';refresh()}
+function newCard(en,de,u,i=0,part=''){return{id:uid(),en,de,unit:u,part,state:'new',due:0,ivl:0,ease:2.5,reps:0,lapses:0,step:0,created:Date.now()+i}}
+function renderList(){
+  const q=norm($('#search').value), byG={};
+  [...cards.values()].filter(c=>!q||norm(c.en).includes(q)||norm(c.de).includes(q)).sort((a,b)=>a.created-b.created).forEach(c=>(byG[gkey(c)]??=[]).push(c));
+  const keys=Object.keys(byG).sort((a,b)=>{const [ua,pa]=a.split('|'),[ub,pb]=b.split('|');return byNum(ua,ub)||(pa===''?1:pb===''?-1:byNum(pa,pb))});
+  $('#list').innerHTML=keys.length?keys.map(k=>`<h3>${esc(where(byG[k][0]))} <span class="small">${byG[k].length} Wörter</span> <button class="linkbtn selall" data-g="${esc(k)}">alle anhaken</button></h3>`+byG[k].map(c=>{const f=FACH[fachOf(c)];return`<div class="item"><input type="checkbox" class="sel" data-id="${esc(c.id)}"${sel.has(c.id)?' checked':''} aria-label="auswählen"><span class="en">${esc(c.en)}</span><span class="de">${esc(c.de)}</span><span class="tag" style="--c:${f.c}">${f.n}</span><button class="del" data-id="${esc(c.id)}">Löschen</button></div>`}).join('')).join(''):'<p class="small">Keine Wörter gefunden.</p>';
+  [...sel].forEach(id=>{if(!cards.has(id))sel.delete(id)});
+  $('#moveBar').hidden=!sel.size;$('#selN').textContent=sel.size+' ausgewählt';
+}
+$('#list').onclick=e=>{
+  const sa=e.target.closest('.selall');if(sa){const ids=[...cards.values()].filter(c=>gkey(c)===sa.dataset.g).map(c=>c.id);const allIn=ids.every(id=>sel.has(id));ids.forEach(id=>allIn?sel.delete(id):sel.add(id));renderList();return}
+  const b=e.target.closest('.del');if(!b)return;
+  if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Sicher?';setTimeout(()=>{b.classList.remove('arm');b.textContent='Löschen'},3000);return}
+  drop(b.dataset.id);refresh()};
+$('#list').onchange=e=>{const i=e.target.closest('.sel');if(!i)return;i.checked?sel.add(i.dataset.id):sel.delete(i.dataset.id);$('#moveBar').hidden=!sel.size;$('#selN').textContent=sel.size+' ausgewählt'};
+$('#selNone').onclick=()=>{sel.clear();renderList()};
+$('#mvGo').onclick=()=>{const u=$('#mvUnit').value.trim(), p=cleanPart($('#mvPart').value);
+  sel.forEach(id=>{const c=cards.get(id);if(c)store({...c,unit:u||c.unit,part:p})});sel.clear();refresh()};
+$('#search').oninput=renderList;
+function refresh(){units();stats();if(view==='learn'&&phase==='ask')renderStage();if(view==='list')renderList();if(view==='stats')renderStats()}
+
+let view='learn';
+function show(v){view=v;['learn','add','list','stats'].forEach(k=>{$('#v-'+k).hidden=k!==v;$('#tab-'+k).setAttribute('aria-selected',k===v)});if(v==='learn'){phase='ask';renderStage()}if(v==='list')renderList();if(v==='stats')renderStats()}
+['learn','add','list','stats'].forEach(k=>$('#tab-'+k).onclick=()=>show(k));
+try{const v=lsGet('vok-new',null);if(v){$('#newUnit').value=v.u;$('#newPart').value=v.p}}catch(e){}
+
+/* import */
+function parse(text){
+  return text.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    let d=0;for(let i=0;i<l.length;i++){const ch=l[i];if(ch==='('||ch==='[')d++;else if((ch===')'||ch===']')&&d>0)d--;
+      else if(d===0&&(ch==='='||ch==='\t'||(ch===';')||((ch==='–'||ch==='-')&&l[i-1]===' '&&l[i+1]===' '))){const en=l.slice(0,i).trim(),de=l.slice(i+1).trim();return en&&de?[en,de]:null}}
+    return null}).filter(Boolean)
+}
+$('#save').onclick=()=>{
+  const u=$('#newUnit').value.trim()||'Ohne Unit', part=cleanPart($('#newPart').value), rows=parse($('#paste').value);lsSet('vok-new',{u,p:part});
+  if(!rows.length){$('#saveMsg').textContent='Keine Zeile mit „englisch = deutsch“ gefunden.';return}
+  const have=new Set([...cards.values()].filter(c=>c.unit===u).map(c=>norm(c.en)));
+  let n=0;rows.forEach(([en,de],i)=>{if(have.has(norm(en)))return;have.add(norm(en));store(newCard(en,de,u,i,part));n++});
+  $('#saveMsg').textContent=`${n} Wörter in „${u}${part?' · Part '+part:''}“ gespeichert${rows.length>n?`, ${rows.length-n} waren schon da`:''}.`;
+  $('#paste').value='';refresh();
+};
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const s=Math.min(1,2000/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);c.toBlob(b=>b?res(b):rej(new Error('Bild unlesbar')),'image/jpeg',.88);URL.revokeObjectURL(img.src)};img.onerror=()=>rej(new Error('Bild unlesbar'));img.src=URL.createObjectURL(file)})}
+
+/* backup: load words, save everything */
+setStatus('Alles wird nur auf diesem Handy gespeichert. Ab und zu unter „Wörter“ eine Sicherung herunterladen.');
+function download(){
+  const blob=new Blob([JSON.stringify({app:'Englisch Vokabeltrainer',stand:todayKey(),anzahl:cards.size,woerter:[...cards.values()],protokoll:LOG},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Vokabeln-Sicherung-'+todayKey()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+$('#bkDown').onclick=download;
+$('#bkFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  const say=t=>{[$('#bkMsg'),$('#bkMsg2')].forEach(m=>{if(m)m.textContent=t})};
+  try{
+    const j=JSON.parse(await f.text());const list=Array.isArray(j)?j:j.woerter;if(!Array.isArray(list))throw new Error('keine Wörter in der Datei');
+    const byText=new Map([...cards.values()].map(c=>[norm(c.en)+'|'+(c.unit||''),c.id]));
+    let neu=0,upd=0;
+    list.forEach(w=>{if(!w||!w.id||!w.en||!w.de)return;
+      const id=cards.has(w.id)?w.id:(byText.get(norm(w.en)+'|'+(w.unit||''))||null);
+      const old=id?cards.get(id):null;
+      if(!old){cards.set(w.id,{state:'new',due:0,ivl:0,ease:2.5,reps:0,lapses:0,step:0,created:Date.now(),part:'',...w});neu++;return}
+      const merged={...old,en:w.en,de:w.de,unit:w.unit||old.unit,part:w.part??old.part};
+      if((w.reps||0)>(old.reps||0))Object.assign(merged,{state:w.state,due:w.due,ivl:w.ivl,ease:w.ease,reps:w.reps,lapses:w.lapses,step:w.step});
+      cards.set(id,merged);upd++});
+    if(Array.isArray(j.protokoll)){const seen=new Set(LOG.map(x=>x[0]+'|'+x[1]));j.protokoll.forEach(x=>{if(Array.isArray(x)&&!seen.has(x[0]+'|'+x[1])){LOG.push(x);seen.add(x[0]+'|'+x[1])}});LOG.sort((a,b)=>a[0]-b[0]);lsSet('vok-log',LOG)}
+    persist();say(`${neu} neue Wörter dazu, ${upd} schon vorhanden.`);phase='ask';refresh();if(view==='learn')renderStage();
+  }catch(err){say('Die Datei konnte nicht gelesen werden: '+(err.message||err))}
+};
+
+/* statistics */
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let selDay=null;
+function renderStats(){
+  const byDay={};LOG.forEach(([t,id,r])=>{const k=dk(new Date(t*1000));(byDay[k]??=[]).push([id,r])});
+  const today=dk(new Date()), td=byDay[today]||[];
+  const firstOk=a=>a.filter(x=>x[1]===1).length;
+  let streak=0;{const d=new Date();if(!byDay[today])d.setDate(d.getDate()-1);while(byDay[dk(d)]){streak++;d.setDate(d.getDate()-1)}}
+  const learned=[...cards.values()].filter(c=>c.state==='review').length;
+  const pct=a=>a.length?Math.round(firstOk(a)/a.length*100)+' %':'–';
+  $('#kpis').innerHTML=[[td.length,'Abfragen heute'],[new Set(td.map(x=>x[0])).size,'Wörter heute'],[pct(td),'heute gleich richtig'],[streak+(streak===1?' Tag':' Tage'),'am Stück geübt'],[learned+' / '+cards.size,'Wörter gelernt']]
+    .map(([v,l])=>`<div class="kpi"><b>${esc(v)}</b><span>${l}</span></div>`).join('');
+  const days=[];for(let i=29;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+  const max=Math.max(1,...days.map(d=>(byDay[dk(d)]||[]).length));
+  if(!selDay)selDay=[...days].reverse().map(dk).find(k=>byDay[k])||today;
+  $('#days').innerHTML=days.map(d=>{const k=dk(d),a=byDay[k]||[],ok=a.filter(x=>x[1]!==0).length,no=a.length-ok;
+    return `<button class="day${k===selDay?' sel':''}" data-k="${k}" title="${d.toLocaleDateString('de-DE')}: ${a.length} Abfragen">${a.length?`<i class="r" style="height:${no/max*100}%"></i><i class="g" style="height:${ok/max*100}%"></i>`:'<i class="z"></i>'}</button>`}).join('');
+  if(!$('#dlab')){const l=document.createElement('div');l.className='dlab';l.id='dlab';$('#days').after(l)}
+  $('#dlab').innerHTML=days.map((d,i)=>`<span>${i%7===1||i===29?d.getDate()+'.'+(d.getMonth()+1)+'.':''}</span>`).join('');
+  const sa=byDay[selDay]||[], per={};sa.forEach(([id,r])=>{const p=per[id]??={ok:0,no:0};r===0?p.no++:p.ok++});
+  const name=id=>cards.get(id)?.en||'(gelöscht)';
+  const good=Object.keys(per).filter(id=>per[id].no===0), bad=Object.keys(per).filter(id=>per[id].no>0);
+  const dd=new Date(selDay+'T12:00');
+  $('#dayDetail').innerHTML=`<b>${dd.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}</b><div class="small">${sa.length} Abfragen, ${Object.keys(per).length} verschiedene Wörter, ${pct(sa)} beim ersten Versuch richtig</div>`+
+    (sa.length?`<div style="margin-top:10px"><b style="color:var(--red)">Nicht so gut (${bad.length})</b><div class="wl">${bad.map(id=>`<span style="--c:var(--red)">${esc(name(id))}${per[id].no>1?' ×'+per[id].no:''}</span>`).join('')||'<span class="small">keine</span>'}</div></div>
+    <div style="margin-top:10px"><b style="color:var(--green)">Gekonnt (${good.length})</b><div class="wl">${good.map(id=>`<span style="--c:var(--green)">${esc(name(id))}</span>`).join('')||'<span class="small">keine</span>'}</div></div>`:'<p class="small">An diesem Tag wurde nicht geübt.</p>');
+  const tot={};LOG.forEach(([t,id,r])=>{const p=tot[id]??={n:0,no:0};p.n++;if(r===0)p.no++});
+  const hard=Object.keys(tot).filter(id=>tot[id].no>0&&cards.has(id)).sort((a,b)=>tot[b].no-tot[a].no||tot[b].no/tot[b].n-tot[a].no/tot[a].n).slice(0,20);
+  $('#hard').innerHTML=hard.length?hard.map(id=>{const c=cards.get(id);return `<div class="hard"><span class="en"><b>${esc(c.en)}</b></span><span class="de">${esc(c.de)}</span><span class="n">${tot[id].no} von ${tot[id].n} falsch</span></div>`}).join(''):'<p class="small">Noch keine falschen Antworten.</p>';
+  const g={};cards.forEach(c=>{const k=gkey(c),o=g[k]??=[0,0,0,0,0];o[fachOf(c)]++});
+  const keys=Object.keys(g).sort((a,b)=>{const [ua,pa]=a.split('|'),[ub,pb]=b.split('|');return byNum(ua,ub)||(pa===''?1:pb===''?-1:byNum(pa,pb))});
+  $('#groupsStat').innerHTML=keys.map(k=>{const o=g[k],n=o.reduce((x,y)=>x+y,0),[u,p]=k.split('|'),done=o[2]+o[3]+o[4];
+    return `<div class="grow"><div class="row"><b>${esc(u)}${p?' · Part '+esc(p):''}</b><span class="small">${done} von ${n} gelernt</span></div><div class="gbar">${o.map((v,i)=>v?`<i style="width:${v/n*100}%;background:${FACH[i].c}"></i>`:'').join('')}</div></div>`}).join('')+
+    `<div class="small">${FACH.map(f=>`<span style="color:${f.c}">■</span> ${f.n}`).join(' &nbsp; ')}</div>`;
+}
+$('#days').onclick=e=>{const b=e.target.closest('.day');if(!b)return;selDay=b.dataset.k;renderStats()};
+
+
+$('#npd').innerHTML=[5,10,15,20,25,30,40,50,75,100].concat([NEW_PER_DAY]).filter((v,i,a)=>a.indexOf(v)===i).sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===NEW_PER_DAY?' selected':''}>${v}</option>`).join('');
+$('#npd').onchange=e=>{NEW_PER_DAY=parseInt(e.target.value,10)||30;try{localStorage.setItem('vok-npd',String(NEW_PER_DAY))}catch(err){}phase='ask';refresh()};
+refresh();renderStage();
+}
+</script>
+</body></html>
